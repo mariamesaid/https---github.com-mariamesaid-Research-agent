@@ -1,0 +1,47 @@
+
+import argparse
+import re
+from pathlib import Path
+
+from httpx2 import query
+
+from src import config
+from src.agent import research_agent, run_research
+from src.prompts import SYSTEM_PROMPT
+
+
+def save_report(query, report):
+    folder = Path("reports")
+    folder.mkdir(exist_ok=True)
+    name = re.sub(r"[^a-zA-Z0-9]+", "_", query)[:50].strip("_") or "report"
+    path = folder / f"{name}.md"
+    path.write_text(f"# {query}\n\n{report}\n", encoding="utf-8")
+    print(f"\n💾 Saved to: {path}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Autonomous research agent")
+    parser.add_argument("query", nargs="?", help="Research question")
+    parser.add_argument("--save", action="store_true", help="Save the report as a .md file")
+    args = parser.parse_args()
+
+    agent = research_agent
+    
+    if args.query:
+        report = run_research(agent, args.query)
+        if args.save and report:
+            save_report(args.query, report)
+        return
+
+    print("write your research question (or type 'exit' to quit):")
+    while True:
+        q = input("\n> ").strip()
+        if q.lower() in ("exit", "quit", "q", ""):
+            break
+        report = run_research(q)
+        if args.save and report:
+            save_report(q, report)
+
+
+if __name__ == "__main__":
+    main()
